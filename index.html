@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento de IVDN - UFCG</title>
+    <style>
+        :root {
+            --bg-principal: #f1f5f9;
+            --cor-primaria: #0f172a;
+            --cor-secundaria: #475569;
+            --borda: #cbd5e1;
+            --ui-azul: #0284c7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--cor-primaria);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        nav {
+            width: 220px;
+            background-color: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            padding: 20px 14px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            flex-shrink: 0;
+        }
+
+        .logo-institucional {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .logo-institucional img {
+            max-width: 100px;
+            height: auto;
+        }
+
+        nav ul { list-style: none; }
+        nav ul li { margin-bottom: 4px; }
+        nav ul li a {
+            color: var(--cor-secundaria);
+            text-decoration: none;
+            padding: 8px 12px;
+            display: block;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        nav ul li a.active {
+            background-color: #e2e8f0;
+            color: var(--cor-primaria);
+            font-weight: 600;
+        }
+
+        main {
+            flex-grow: 1;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .barra-controle-unica {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .grupo-flex-alinhado {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tabs-modos {
+            display: flex;
+            gap: 2px;
+            background: #e2e8f0;
+            padding: 3px;
+            border-radius: 6px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--cor-secundaria);
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.1s;
+        }
+
+        .tab-btn.active {
+            background: #ffffff;
+            color: var(--cor-primaria);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .filtro-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .filtro-item label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--cor-secundaria);
+        }
+
+        .filtro-item select {
+            padding: 4px 8px;
+            border: 1px solid var(--borda);
+            border-radius: 4px;
+            font-size: 0.8rem;
+            background-color: #fff;
+            font-weight: 500;
+            outline: none;
+        }
+
+        .btn-download {
+            background-color: var(--cor-primaria);
+            color: #ffffff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .btn-download:hover { background-color: #1e293b; }
+
+        .visualizador-container {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            background-color: #ffffff;
+            display: block;
+        }
+
+        .seta-carrossel {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(15, 23, 42, 0.75);
+            color: #ffffff;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: all 0.2s;
+            z-index: 10;
+            user-select: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .seta-carrossel:hover { background: rgba(15, 23, 42, 0.95); scale: 1.05; }
+        .seta-esquerda { left: 10px; }
+        .seta-direita { right: 10px; }
+        .seta-oculta { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo-institucional">
+            <img src="https://www.ctrn.ufcg.edu.br/images/phocagallery/unidades/logo-uaca2.png" alt="Logo UFCG">
+        </div>
+        <ul>
+            <li><a href="index.html" class="active">Mapas Mensais</a></li>
+            <li><a href="sobre.html">Sobre o Projeto</a></li>
+            <li><a href="metodologia.html">Metodologia</a></li>
+            <li><a href="equipe.html">Equipe</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <section class="barra-controle-unica">
+            <div class="grupo-flex-alinhado">
+                <div class="tabs-modos">
+                    <button type="button" id="tab-mensal" class="tab-btn active" onclick="mudarModo('mensal')">Mensal</button>
+                    <button type="button" id="tab-continuo" class="tab-btn" onclick="mudarModo('continuo')">Mosaico Contínuo</button>
+                    <button type="button" id="tab-comparativo" class="tab-btn" onclick="mudarModo('comparativo')">Mosaico Comparativo</button>
+                </div>
+                
+                <div id="filtros-dinamicos-container" class="grupo-flex-alinhado"></div>
+            </div>
+
+            <div>
+                <a id="btn-download-link" href="#" class="btn-download">
+                    Exportar Mapa
+                </a>
+            </div>
+        </section>
+
+        <div class="visualizador-container">
+            <div class="canvas-wrapper">
+                <button type="button" id="btn-nav-esq" class="seta-carrossel seta-esquerda" onclick="mudarMesSeq(-1)">◀</button>
+                <canvas id="mapaCanvas"></canvas>
+                <button type="button" id="btn-nav-dir" class="seta-carrossel seta-direita" onclick="mudarMesSeq(1)">▶</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const BASE_PATH = "https://EdivanS96.github.io/portal-ndvi/output/";
+        const hoje = new Date("2026-07-01");
+        const anoAtual = hoje.getFullYear();
+        const mesAtual = hoje.getMonth() + 1; 
+        const diaAtual = hoje.getDate();
+
+        let MAX_ANO = anoAtual;
+        let MAX_MES = mesAtual - 1;
+
+        if (diaAtual < 15) {
+            MAX_MES -= 1;
+            if (MAX_MES === 0) {
+                MAX_MES = 12;
+                MAX_ANO -= 1;
+            }
+        }
+
+        const CONFIG = { anoInicio: 2003, mesInicio: 1, anoFim: MAX_ANO, mesFim: MAX_MES };
+        let modoAtivo = 'mensal';
+
+        let dataPadraoInicio = new Date(CONFIG.anoFim, CONFIG.mesFim - 1 - 11, 1);
+        if (dataPadraoInicio.getFullYear() < CONFIG.anoInicio) {
+            dataPadraoInicio = new Date(CONFIG.anoInicio, CONFIG.mesInicio - 1, 1);
+        }
+
+        let estado = {
+            ano: CONFIG.anoFim,
+            mes: CONFIG.mesFim,
+            
+            mesAnoInicioCont: `${String(dataPadraoInicio.getMonth() + 1).padStart(2, '0')}/${dataPadraoInicio.getFullYear()}`,
+            mesAnoFimCont: `${String(CONFIG.mesFim).padStart(2, '0')}/${CONFIG.anoFim}`,
+            
+            anoInicMosaico: CONFIG.anoFim - 11 < CONFIG.anoInicio ? CONFIG.anoInicio : CONFIG.anoFim - 11,
+            anoFimMosaico: CONFIG.anoFim,
+            mesMosaico: CONFIG.mesFim
+        };
+
+        const mesesNomes = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+
+        function renderizarFiltros() {
+            const container = document.getElementById('filtros-dinamicos-container');
+            container.innerHTML = '';
+
+            if (modoAtivo === 'mensal') {
+                container.innerHTML = `
+                    <div class="filtro-item"><label>Ano:</label><select id="sel-ano" onchange="atualizarEstado('ano', this.value)">${gerarOpcoesAnos(CONFIG.anoFim, CONFIG.anoInicio, estado.ano)}</select></div>
+                    <div class="filtro-item"><label>Mês:</label><select id="sel-mes" onchange="atualizarEstado('mes', this.value)">${gerarOpcoesMeses(estado.mes)}</select></div>
+                `;
+            } else if (modoAtivo === 'continuo') {
+                container.innerHTML = `
+                    <div class="filtro-item"><label>Início:</label><select id="sel-mesano-ini" onchange="atualizarEstado('mesAnoInicioCont', this.value)">${gerarOpcoesMesAnoColecao(estado.mesAnoInicioCont)}</select></div>
+                    <div class="filtro-item"><label>Fim:</label><select id="sel-mesano-fim" onchange="atualizarEstado('mesAnoFimCont', this.value)">${gerarOpcoesMesAnoColecao(estado.mesAnoFimCont)}</select></div>
+                    <button type="button" class="btn-download" style="background-color:var(--ui-azul);" onclick="processarMosaicoContínuo()">Gerar</button>
+                `;
+            } else if (modoAtivo === 'comparativo') {
+                container.innerHTML = `
+                    <div class="filtro-item"><label>Mês Alvo:</label><select id="sel-mes-mos" onchange="atualizarEstado('mesMosaico', this.value)">${gerarOpcoesMeses(estado.mesMosaico)}</select></div>
+                    <div class="filtro-item"><label>Início:</label><select id="sel-ano-ini" onchange="atualizarEstado('anoInicMosaico', this.value)">${gerarOpcoesAnos(CONFIG.anoFim, CONFIG.anoInicio, estado.anoInicMosaico)}</select></div>
+                    <div class="filtro-item"><label>Fim:</label><select id="sel-ano-fim" onchange="atualizarEstado('anoFimMosaico', this.value)">${gerarOpcoesAnos(CONFIG.anoFim, CONFIG.anoInicio, estado.anoFimMosaico)}</select></div>
+                    <button type="button" class="btn-download" style="background-color:var(--ui-azul);" onclick="processarMosaicoComparativo()">Gerar</button>
+                `;
+            }
+            gerenciarSetasVisuais();
+        }
+
+        function gerenciarSetasVisuais() {
+            const setaEsq = document.getElementById('btn-nav-esq');
+            const setaDir = document.getElementById('btn-nav-dir');
+            
+            if (modoAtivo !== 'mensal') {
+                setaEsq.classList.add('seta-oculta');
+                setaDir.classList.add('seta-oculta');
+                return;
+            }
+
+            if (estado.ano === CONFIG.anoInicio && estado.mes === CONFIG.mesInicio) {
+                setaEsq.classList.add('seta-oculta');
+            } else {
+                setaEsq.classList.remove('seta-oculta');
+            }
+
+            if (estado.ano === CONFIG.anoFim && estado.mes === CONFIG.mesFim) {
+                setaDir.classList.add('seta-oculta');
+            } else {
+                setaDir.classList.remove('seta-oculta');
+            }
+        }
+
+        function gerarOpcoesAnos(max, min, selecionado) {
+            let html = '';
+            for (let a = max; a >= min; a--) html += `<option value="${a}" ${a == selecionado ? 'selected' : ''}>${a}</option>`;
+            return html;
+        }
+
+        function gerarOpcoesMeses(selecionado) {
+            let html = '';
+            for (let m = 1; m <= 12; m++) html += `<option value="${m}" ${m == selecionado ? 'selected' : ''}>${mesesNomes[m-1]}</option>`;
+            return html;
+        }
+
+        function gerarOpcoesMesAnoColecao(selecionado) {
+            let html = '';
+            let cursor = new Date(CONFIG.anoFim, CONFIG.mesFim - 1, 1);
+            let limite = new Date(CONFIG.anoInicio, CONFIG.mesInicio - 1, 1);
+
+            while (cursor >= limite) {
+                let a = cursor.getFullYear();
+                let m = cursor.getMonth() + 1;
+                let valor = `${String(m).padStart(2, '0')}/${a}`;
+                html += `<option value="${valor}" ${valor === selecionado ? 'selected' : ''}>${valor}</option>`;
+                cursor.setMonth(cursor.getMonth() - 1);
+            }
+            return html;
+        }
+
+        function atualizarEstado(chave, valor) {
+            if (chave === 'ano' || chave === 'mes' || chave === 'anoInicMosaico' || chave === 'anoFimMosaico' || chave === 'mesMosaico') {
+                estado[chave] = parseInt(valor);
+            } else {
+                estado[chave] = valor;
+            }
+            if (modoAtivo === 'mensal') carregarMapaMensal();
+        }
+
+        function mudarModo(modo) {
+            modoAtivo = modo;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${modo}`).classList.add('active');
+            renderizarFiltros();
+            
+            if (modo === 'mensal') {
+                configurarCanvasAltaDensidade(1400, 950);
+                carregarMapaMensal();
+            } else if (modo === 'continuo') {
+                configurarCanvasAltaDensidade(2000, 1420);
+                processarMosaicoContínuo();
+            } else if (modo === 'comparativo') {
+                configurarCanvasAltaDensidade(2000, 1420);
+                processarMosaicoComparativo();
+            }
+            gerenciarSetasVisuais();
+        }
+
+        function mudarMesSeq(direcao) {
+            let m = estado.mes + direcao;
+            let a = estado.ano;
+            if (m > 12) { m = 1; a++; }
+            else if (m < 1) { m = 12; a--; }
+            
+            if (a > CONFIG.anoFim || (a === CONFIG.anoFim && m > CONFIG.mesFim)) return;
+            if (a < CONFIG.anoInicio) return;
+            
+            estado.ano = a; estado.mes = m;
+            renderizarFiltros();
+            carregarMapaMensal();
+        }
+
+        function configurarCanvasAltaDensidade(w, h) {
+            const canvas = document.getElementById('mapaCanvas');
+            canvas.width = w; 
+            canvas.height = h;
+        }
+
+        function carregarMapaMensal() {
+            const canvas = document.getElementById('mapaCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.src = `${BASE_PATH}NDVI_${estado.ano}_${String(estado.mes).padStart(2, '0')}.png`;
+
+            img.onload = function() {
+                ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                const bM = 30;
+                const qW = canvas.width - (bM * 2);
+                const qH = canvas.height - (bM * 2);
+
+                ctx.fillStyle = "#000000"; ctx.textAlign = "center"; 
+                ctx.font = "bold 26px sans-serif";
+                ctx.fillText(`MÉDIA ESPACIAL DA VEGETAÇÃO (IVDN) — ${mesesNomes[estado.mes-1]} DE ${estado.ano}`, canvas.width / 2, bM + 50);
+
+                let maxW = qW - 40, maxH = qH - 180;
+                let prop = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+                let fW = img.naturalWidth * prop, fH = img.naturalHeight * prop;
+                let fX = bM + (qW - fW) / 2, fY = bM + 80 + (maxH - fH) / 2;
+
+                ctx.drawImage(img, fX, fY, fW, fH);
+
+                ctx.strokeStyle = "#000000"; ctx.lineWidth = 4; 
+                ctx.strokeRect(bM, bM, qW, qH);
+
+                desenharLegendaInternaIVDN(ctx, canvas.width, canvas.height - 85, qW - 160);
+                configurarDownload(`MAPA_IVDN_PB_${estado.ano}_${estado.mes}.png`);
+            };
+            img.onerror = () => tratarErro(ctx, canvas.width, canvas.height);
+        }
+
+        function desenharEstruturaGrid(lista, tituloTexto) {
+            const canvas = document.getElementById('mapaCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const bM = 30;
+            const qW = canvas.width - (bM * 2);
+            const qH = canvas.height - (bM * 2);
+
+            ctx.fillStyle = "#000000"; ctx.textAlign = "center"; ctx.font = "bold 28px sans-serif";
+            ctx.fillText(tituloTexto, canvas.width / 2, bM + 50);
+
+            let totalItens = lista.length;
+            
+            // GRID COMPLETAMENTE DINÂMICO REMOVIDO QUALQUER TRAVA DE 12 ITENS
+            let colunas = Math.ceil(Math.sqrt(totalItens));
+            let linhas = Math.ceil(totalItens / colunas);
+            if (totalItens <= 3) { colunas = totalItens; linhas = 1; }
+
+            let areaX = bM + 20, areaY = bM + 100;
+            let areaW = qW - 40, areaH = qH - 220;
+
+            let cellW = areaW / colunas;
+            let cellH = areaH / linhas;
+            let carregadas = 0;
+
+            lista.forEach((item, index) => {
+                let r = Math.floor(index / colunas);
+                let c = index % colunas;
+
+                let x = areaX + (c * cellW) + 12;
+                let y = areaY + (r * cellH) + 12;
+                let w = cellW - 24;
+                let h = cellH - 55;
+
+                let img = new Image();
+                img.src = `${BASE_PATH}NDVI_${item.ano}_${String(item.mes).padStart(2, '0')}.png`;
+
+                img.onload = function() {
+                    let prop = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+                    let finalW = img.naturalWidth * prop, finalH = img.naturalHeight * prop;
+                    let finalX = x + (w - finalW) / 2, finalY = y + (h - finalH) / 2;
+
+                    ctx.drawImage(img, finalX, finalY, finalW, finalH);
+
+                    ctx.strokeStyle = "#0f172a"; 
+                    ctx.lineWidth = 3; 
+                    ctx.strokeRect(finalX, finalY, finalW, finalH);
+
+                    ctx.fillStyle = "#000000"; 
+                    ctx.font = "bold 24px sans-serif"; 
+                    ctx.textAlign = "center";
+                    ctx.fillText(`${String(item.mes).padStart(2, '0')}/${item.ano}`, finalX + (finalW/2), finalY + finalH + 28);
+
+                    carregadas++;
+                    if (carregadas === totalItens) {
+                        ctx.strokeStyle = "#000000"; ctx.lineWidth = 4; ctx.strokeRect(bM, bM, qW, qH);
+                        desenharLegendaInternaIVDN(ctx, canvas.width, canvas.height - 85, qW - 160);
+                        configurarDownload(`MOSAICO_IVDN_PB.png`);
+                    }
+                };
+
+                img.onerror = function() {
+                    ctx.fillStyle = "#fee2e2"; ctx.fillRect(x, y, w, h);
+                    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+
+                    ctx.fillStyle = "#000000"; ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center";
+                    ctx.fillText(`${String(item.mes).padStart(2, '0')}/${item.ano}`, x + (w/2), y + h - 15);
+                    
+                    carregadas++;
+                    if (carregadas === totalItens) {
+                        ctx.strokeStyle = "#000000"; ctx.lineWidth = 4; ctx.strokeRect(bM, bM, qW, qH);
+                        desenharLegendaInternaIVDN(ctx, canvas.width, canvas.height - 85, qW - 160);
+                        configurarDownload(`MOSAICO_IVDN_PB.png`);
+                    }
+                };
+            });
+        }
+
+        function processarMosaicoContínuo() {
+            modoAtivo = 'continuo'; // Assegura o modo estável
+            let deValor = document.getElementById('sel-mesano-ini') ? document.getElementById('sel-mesano-ini').value : estado.mesAnoInicioCont;
+            let ateValor = document.getElementById('sel-mesano-fim') ? document.getElementById('sel-mesano-fim').value : estado.mesAnoFimCont;
+
+            let dePartes = deValor.split('/');
+            let atePartes = ateValor.split('/');
+
+            let dataInicio = new Date(parseInt(dePartes[1]), parseInt(dePartes[0]) - 1, 1);
+            let dataFim = new Date(parseInt(atePartes[1]), parseInt(atePartes[0]) - 1, 1);
+
+            let listaDatas = [];
+            let cursor = new Date(dataInicio);
+
+            while (cursor <= dataFim) {
+                let a = cursor.getFullYear();
+                let m = cursor.getMonth() + 1;
+                
+                if (a === CONFIG.anoFim && m > CONFIG.mesFim) break;
+                listaDatas.push({ ano: a, mes: m });
+                
+                cursor.setMonth(cursor.getMonth() + 1);
+            }
+
+            if (listaDatas.length === 0) return;
+            
+            // MELHORIA EXCLUSIVA: TÍTULO AGORA IMPRIME O PERÍODO SELECIONADO NA TELA DO RELATÓRIO
+            desenharEstruturaGrid(listaDatas, `SÉRIE CRONOLÓGICA CONTÍNUA DO IVDN (${deValor} ATÉ ${ateValor})`);
+        }
+
+        function processarMosaicoComparativo() {
+            modoAtivo = 'comparativo'; // Assegura o modo estável
+            let mesAlvo = document.getElementById('sel-mes-mos') ? parseInt(document.getElementById('sel-mes-mos').value) : estado.mesMosaico;
+            let anoIni = document.getElementById('sel-ano-ini') ? parseInt(document.getElementById('sel-ano-ini').value) : estado.anoInicMosaico;
+            let anoFim = document.getElementById('sel-ano-fim') ? parseInt(document.getElementById('sel-ano-fim').value) : estado.anoFimMosaico;
+
+            let listaDatas = [];
+            for (let a = anoIni; a <= anoFim; a++) {
+                if (a === CONFIG.anoFim && mesAlvo > CONFIG.mesFim) continue;
+                listaDatas.push({ ano: a, mes: mesAlvo });
+            }
+            
+            if (listaDatas.length === 0) return;
+            desenharEstruturaGrid(listaDatas, `SÉRIE HISTÓRICA COMPARATIVA DE IVDN — MESES DE ${mesesNomes[mesAlvo-1]}`);
+        }
+
+        function desenharLegendaInternaIVDN(ctx, canvasW, legendaY, legendaW) {
+            const legendaX = (canvasW - legendaW) / 2, legendaH = 20;
+            const grad = ctx.createLinearGradient(legendaX, 0, legendaX + legendaW, 0);
+            const palette = ['#d7301f', '#f46d43', '#fdae61', '#fee08b', '#d9ef8b', '#a6d96a', '#66bd63', '#1a9850', '#006837'];
+            palette.forEach((c, i) => grad.addColorStop(i / (palette.length - 1), c));
+
+            ctx.fillStyle = grad; ctx.fillRect(legendaX, legendaY, legendaW, legendaH);
+            ctx.strokeStyle = "#000000"; ctx.lineWidth = 2; ctx.strokeRect(legendaX, legendaY, legendaW, legendaH);
+
+            ctx.fillStyle = "#000000"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+            const pts = [{ t: "0.2 (Baixo)", p: 0 }, { t: "0.3", p: 0.166 }, { t: "0.4", p: 0.333 }, { t: "0.5", p: 0.5 }, { t: "0.6", p: 0.666 }, { t: "0.7", p: 0.833 }, { t: "0.8 (Alto)", p: 1 }];
+            pts.forEach(pt => {
+                let posX = legendaX + (legendaW * pt.p);
+                ctx.beginPath(); ctx.moveTo(posX, legendaY + legendaH); ctx.lineTo(posX, legendaY + legendaH + 5); ctx.stroke();
+                ctx.fillText(pt.t, posX, legendaY + legendaH + 22);
+            });
+
+            ctx.font = "italic bold 20px sans-serif";
+            ctx.fillText("Índice de Vegetação por Diferença Normalizada (IVDN)", canvasW / 2, legendaY - 12);
+        }
+
+        function configurarDownload(nomeArquivo) {
+            const downloadBtn = document.getElementById('btn-download-link');
+            downloadBtn.href = document.getElementById('mapaCanvas').toDataURL("image/png");
+            downloadBtn.download = nomeArquivo;
+        }
+
+        function tratarErro(ctx, w, h) {
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = "#000000"; ctx.lineWidth = 4; ctx.strokeRect(30, 30, w - 60, h - 60);
+            ctx.fillStyle = "#b91c1c"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("Dado de monitoramento IVDN não localizado para este período.", w / 2, h / 2);
+        }
+
+        window.onload = () => mudarModo('mensal');
+    </script>
+</body>
+</html>
